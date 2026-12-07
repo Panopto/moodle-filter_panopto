@@ -147,14 +147,44 @@ class text_filter extends \core_filters\text_filter {
 
     /**
      * Whether to keep markers as links, which avoids one LTI launch per submission on the
-     * assignment Submissions page.
+     * assignment Submissions page and keeps videos usable in Moodle 4.5 forum emails.
      *
      * @return bool
      */
     private function show_links(): bool {
         global $PAGE;
 
+        if ($this->is_forum_email()) {
+            return true;
+        }
+
         return !get_config('filter_panopto', 'embedonsubmissionspage') && $PAGE->pagetype === 'mod-assign-grading';
+    }
+
+    /**
+     * Whether this filter call comes from the forum HTML email renderer.
+     *
+     * Moodle 5.0+ (MDL-87289) calls unstaged filter() for forum emails before format_text(),
+     * whereas Moodle 4.5 calls format_text() directly and enters filter_stage_post_clean().
+     *
+     * @return bool
+     */
+    private function is_forum_email(): bool {
+        if (!class_exists(\mod_forum\output\email\renderer::class, false)) {
+            return false;
+        }
+
+        foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 15) as $frame) {
+            if (
+                ($frame['function'] ?? '') === 'format_message_text'
+                && isset($frame['class'])
+                && is_a($frame['class'], \mod_forum\output\email\renderer::class, true)
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
