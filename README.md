@@ -52,6 +52,12 @@ Run PHPUnit from the Moodle root:
 vendor/bin/phpunit --testsuite filter_panopto_testsuite
 ```
 
+Run Behat from the Moodle root (requires `block_panopto` and `tiny_panoptoltibutton`):
+
+```
+vendor/bin/behat --tags=@filter_panopto
+```
+
 ### Releasing
 
 1. Bump `$plugin->version` in `version.php`.
