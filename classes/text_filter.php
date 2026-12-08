@@ -25,6 +25,7 @@
 
 namespace filter_panopto;
 
+use core\context;
 use html_writer;
 use moodle_url;
 
@@ -65,6 +66,9 @@ class text_filter extends \core_filters\text_filter {
 
     /** @var int[] Panopto LTI tool id of each course looked up, 0 for none. */
     private $coursetoolids = [];
+
+    /** @var bool|null Whether videos are embedded on the Submissions page in this context. */
+    private $embedonsubmissionspage = null;
 
     /**
      * Replace Panopto iframes with marker links before Moodle cleans the text and removes them.
@@ -158,7 +162,71 @@ class text_filter extends \core_filters\text_filter {
             return true;
         }
 
-        return !get_config('filter_panopto', 'embedonsubmissionspage') && $PAGE->pagetype === 'mod-assign-grading';
+        return $PAGE->pagetype === 'mod-assign-grading' && !$this->embed_on_submissions_page();
+    }
+
+    /**
+     * Whether videos should be embedded on the assignment Submissions page in this context.
+     *
+     * Checks this context's local filter setting first, then parent contexts, then the site setting.
+     *
+     * @return bool
+     */
+    private function embed_on_submissions_page(): bool {
+        if ($this->embedonsubmissionspage !== null) {
+            return $this->embedonsubmissionspage;
+        }
+
+        if (
+            array_key_exists('embedonsubmissionspage', $this->localconfig)
+            && $this->localconfig['embedonsubmissionspage'] !== ''
+            && $this->localconfig['embedonsubmissionspage'] !== null
+        ) {
+            $this->embedonsubmissionspage = (bool) $this->localconfig['embedonsubmissionspage'];
+            return $this->embedonsubmissionspage;
+        }
+
+        $this->embedonsubmissionspage = $this->context
+            ? self::get_inherited_embed_on_submissions_page($this->context)
+            : (bool) get_config('filter_panopto', 'embedonsubmissionspage');
+
+        return $this->embedonsubmissionspage;
+    }
+
+    /**
+     * Get the inherited value of embedonsubmissionspage for a context, checking parent contexts
+     * from closest to farthest before falling back to the site setting.
+     *
+     * Moodle's filter_get_active_in_context() only loads filter_config rows for the exact context
+     * being filtered, so parent contexts must be checked explicitly for inheritance.
+     *
+     * @param context $context context whose parent contexts are checked
+     * @return bool
+     */
+    public static function get_inherited_embed_on_submissions_page(context $context): bool {
+        global $DB;
+
+        $parentids = $context->get_parent_context_ids();
+        if (!empty($parentids)) {
+            [$insql, $params] = $DB->get_in_or_equal($parentids, SQL_PARAMS_NAMED);
+            $params['filter'] = 'panopto';
+            $params['name'] = 'embedonsubmissionspage';
+            $configs = $DB->get_records_select_menu(
+                'filter_config',
+                "filter = :filter AND name = :name AND contextid $insql",
+                $params,
+                '',
+                'contextid, value'
+            );
+
+            foreach ($parentids as $parentid) {
+                if (array_key_exists($parentid, $configs) && $configs[$parentid] !== '' && $configs[$parentid] !== null) {
+                    return (bool) $configs[$parentid];
+                }
+            }
+        }
+
+        return (bool) get_config('filter_panopto', 'embedonsubmissionspage');
     }
 
     /**

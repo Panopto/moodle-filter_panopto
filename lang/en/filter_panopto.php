@@ -26,5 +26,7 @@
 $string['defaulttitle'] = 'Panopto video';
 $string['embedonsubmissionspage'] = 'Embed videos on the Submissions page';
 $string['embedonsubmissionspage_desc'] = 'Show Panopto videos in online text submissions as embedded videos on the assignment Submissions page. When this is off, they are shown there as links with the video title. Each embedded video launches Panopto, which can make the page slow when there are many submissions.';
+$string['embedonsubmissionspage_help'] = 'Show Panopto videos in online text submissions as embedded videos on the assignment Submissions page. When this is off, they are shown there as links with the video title. Each embedded video launches Panopto, which can make the page slow when there are many submissions.';
 $string['filtername'] = 'Panopto videos';
+$string['noactivitylocalsettings'] = 'There are no Panopto videos filter settings for this activity type. Local settings only apply to course categories, courses and assignments (controlling whether videos are embedded on the assignment Submissions page).';
 $string['privacy:metadata'] = 'No user data is stored by this plugin';
