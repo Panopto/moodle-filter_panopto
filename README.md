@@ -33,6 +33,8 @@ On the assignment **Submissions** page, videos are shown as links unless **Embed
 
 - **Embed videos on the Submissions page**: off by default, so videos in online text submissions are shown as links with the video title on the assignment Submissions page. Turn it on to embed them there too. Each embedded video launches Panopto, so the page can be slow when there are many submissions.
 
+This setting can also be overridden per course category, course, or assignment via **More → Filters → Panopto videos → Settings**.
+
 ## Known limitations
 
 These apply to videos inserted with Tiny button versions before 2026102900:
@@ -48,6 +50,12 @@ Run PHPUnit from the Moodle root:
 
 ```
 vendor/bin/phpunit --testsuite filter_panopto_testsuite
+```
+
+Run Behat from the Moodle root (requires `block_panopto` and `tiny_panoptoltibutton`):
+
+```
+vendor/bin/behat --tags=@filter_panopto
 ```
 
 ### Releasing

@@ -469,6 +469,54 @@ final class text_filter_test extends \advanced_testcase {
     }
 
     /**
+     * Local filter settings override and inherit across category, course and assignment contexts
+     * on the assignment Submissions page.
+     */
+    public function test_submissions_page_local_settings_override_and_inherit(): void {
+        global $PAGE;
+
+        $assign = $this->getDataGenerator()->create_module('assign', ['course' => $this->course->id]);
+        $assigncontext = \context_module::instance($assign->cmid);
+        $coursecontext = \context_course::instance($this->course->id);
+        $categorycontext = \context_coursecat::instance($this->course->category);
+        $PAGE->set_pagetype('mod-assign-grading');
+
+        $formatassign = function () use ($assigncontext): string {
+            \filter_manager::reset_caches();
+            return $this->format($this->tiny_iframe(), ['context' => $assigncontext]);
+        };
+
+        // Site default off: links are shown.
+        $this->assertSame($this->expected_link(), $formatassign());
+
+        // Category override enables embedding for courses and assignments beneath it.
+        filter_set_local_config('panopto', $categorycontext->id, 'embedonsubmissionspage', '1');
+        $this->assertSame($this->expected_iframe(), $formatassign());
+
+        // Course override takes precedence over category.
+        filter_set_local_config('panopto', $coursecontext->id, 'embedonsubmissionspage', '0');
+        $this->assertSame($this->expected_link(), $formatassign());
+
+        // Course enabling embedding is inherited by the assignment module context.
+        filter_set_local_config('panopto', $coursecontext->id, 'embedonsubmissionspage', '1');
+        $this->assertSame($this->expected_iframe(), $formatassign());
+
+        // Assignment override takes precedence over course.
+        filter_set_local_config('panopto', $assigncontext->id, 'embedonsubmissionspage', '0');
+        $this->assertSame($this->expected_link(), $formatassign());
+
+        // Assignment override enables embedding even when course and site defaults are off.
+        filter_unset_local_config('panopto', $categorycontext->id, 'embedonsubmissionspage');
+        filter_unset_local_config('panopto', $coursecontext->id, 'embedonsubmissionspage');
+        filter_set_local_config('panopto', $assigncontext->id, 'embedonsubmissionspage', '1');
+        $this->assertSame($this->expected_iframe(), $formatassign());
+
+        // Unsetting the assignment override falls back to the site default again.
+        filter_unset_local_config('panopto', $assigncontext->id, 'embedonsubmissionspage');
+        $this->assertSame($this->expected_link(), $formatassign());
+    }
+
+    /**
      * Strings from format_string() are not filtered.
      */
     public function test_strings_are_not_filtered(): void {
